@@ -6,7 +6,7 @@ export const ecrit = (p, m, v) => p.fill(`[data-m="${m}"]`, v);
 export async function signe(p) { const b = await (await p.$("#sig")).boundingBox(); await p.mouse.move(b.x + 40, b.y + b.height / 2); await p.mouse.down(); for (let i = 1; i < 30; i++) await p.mouse.move(b.x + 40 + i * 7, b.y + b.height / 2 + Math.sin(i / 2) * 26); await p.mouse.up(); }
 export async function tape(p, v) { for (const c of String(v)) await p.click(`.touches [data-n="${c}"]`); await a(p, "calcOk"); }
 const suite = p => a(p, "suivant");
-export async function prepare(p, { resto = "Cornavin", poste = "Équipier polyvalent", resp = "Sarah" } = {}) { await coche(p, "draft.resto", resto); await coche(p, "draft.poste", poste); await ecrit(p, "draft.responsable", resp); await a(p, "donner"); await p.waitForSelector("#intro"); }
+export async function prepare(p, { resto = "Cornavin", poste = "Équipier polyvalent", resp = "Sarah" } = {}) { await coche(p, "draft.resto", resto); await coche(p, "draft.poste", poste); await p.fill('input.t[data-m="draft.responsable"]', resp); await a(p, "donner"); await p.waitForSelector("#intro"); }
 export async function vous(p, x = {}) {
   const v = { prenom: "sofia", nom: "ALMEIDA", tel: "076 123 45 67", email: "sofia@gmail.com", j: "12", m: "4", an: "2001", rue: "Rue de Carouge 40", npa: "1205", sexe: "Femme", nat: "Suisse", avs: "7569217076985", ...x };
   await ecrit(p, R + "prenom", v.prenom); await ecrit(p, R + "nom", v.nom); await ecrit(p, R + "telSaisi", v.tel); if (v.email) await ecrit(p, R + "email", v.email);

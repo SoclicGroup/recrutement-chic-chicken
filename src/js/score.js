@@ -16,7 +16,8 @@ export const nbJustes = (a, k) => k === "calc" ? qs(a, k).filter((q, i) => calcJ
 export const calcJuste = (a, i) => { const v = parseNum(getP(a, "calc.a." + i)); return v != null && Math.abs(v - qs(a, "calc")[i].a) < 0.011; };
 export const langName = (a, k) => (k === "Autre" ? a.autreLangue || "Autre langue" : k);
 export const creneau = d => ({ "Les deux": "matin et soir", "Matin (ouverture)": "matin (ouverture)", "Soir (fermeture)": "soir (fermeture)" }[d.creneaux] || d.creneaux || "");
-export const langs = a => Object.entries(a.langues || {}).filter(([, v]) => v && v !== "Non");
+const RANG = ["Langue maternelle", "Courant", "Moyen", "Débutant"], rg = ([l, v]) => (l === "Français" ? -2 : l === "Anglais" ? -1 : RANG.indexOf(v));
+export const langs = a => Object.entries(a.langues || {}).filter(([, v]) => v && v !== "Non").sort((x, y) => rg(x) - rg(y));
 
 /* ---------- Phrase à corriger : comparée mot à mot à la version juste ---------- */
 export const phrase = a => (a.serie?.fr != null ? PHRASES[serie(a, "fr")] : PHRASE_V1);

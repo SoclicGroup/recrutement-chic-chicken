@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node src/build.mjs",
-    "test": "node tests/unites.mjs && node tests/parcours.mjs"
+    "test": "node tests/unites.mjs && node tests/parcours.mjs && node tests/horsligne.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/archivo": "5.3.1",
