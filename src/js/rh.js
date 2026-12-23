@@ -1,8 +1,8 @@
 /* Espace RH : à faire, candidats, essais, vivier, statistiques, comparaison, réglages */
-import { S, render } from "./state.js";
-import { esc, plain, fmtDate, fmtShort, isoDay, addDays, daysTo, plur, cap, r1, age, fmtDur, DAY, rel, isObj } from "./util.js";
+import { S } from "./state.js";
+import { esc, plain, fmtDate, fmtShort, isoDay, plur, cap, r1, age, fmtDur, DAY, rel, isObj, tidyName } from "./util.js";
 import * as D from "./data.js";
-import { ic, b, T, logo, chips, inp, sel, area, field, fc, fi, bandeau, sec, val } from "./ui.js";
+import { ic, b, T, logo, chips, inp, sel, area, field, fi, bandeau, sec } from "./ui.js";
 import { scoreOf, alertes, aFaire, nom, statut, langs, langName, restoDe, nbJour, isCuis, creneau } from "./score.js";
 import { expireAt, enAttente, flushBusy } from "./store.js";
 import { MODELES } from "./messages.js";
@@ -25,7 +25,7 @@ const alerteRes = () => {
   const f = S.rh.demo ? [] : enAttente(), bad = f.filter(x => x.refus), att = f.length - bad.length; let h = "";
   if (S.rh.status === "ready" && !S.net && !S.rh.demo) h += bandeau("a", "Pas de connexion. Liste du " + fmtShort(S.rh.at) + " à " + new Date(S.rh.at).toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" }) + ".", "horsligne");
   if (att) h += bandeau("a", `<div class="rang entre"><span>${att > 1 ? att + " tests terminés attendent" : "Un test terminé attend"} d'être envoyé${att > 1 ? "s" : ""} depuis cette tablette.</span>${b(flushBusy() ? "Envoi…" : "Envoyer maintenant", "envoie", { cls: "xs", off: flushBusy() })}</div>`, "horloge");
-  for (const x of bad) h += bandeau("r", `<div class="rang entre"><span>Le dossier de ${esc(nom({ answers: isObj(x.doc.answers) ? x.doc.answers : {} }))} n'a pas pu être enregistré dans la base.</span>${b("Télécharger une copie", "copieRefus", { cls: "xs", d: { id: x.id } })}</div>`, "alerte");
+  for (const x of bad) h += bandeau("r", `<div class="rang entre"><span>Le dossier de ${esc(nom({ answers: isObj(x.doc.answers) ? x.doc.answers : {} }))} n'a pas pu être enregistré dans la base.</span><span class="rang">${b("Télécharger une copie", "copieRefus", { cls: "xs", d: { id: x.id } })}${S.busy["copie" + x.id] ? b("Enlever de la tablette", "retireRefus", { cls: "xs", d: { id: x.id } }) : ""}</span></div>`, "alerte");
   return h;
 };
 function etat() {
@@ -143,13 +143,13 @@ export function vueReglages() {
 /* ---------- Fenêtres ---------- */
 export function fenetreRH() {
   const M = S.modal, c = S.rh.list.find(x => x.id === M.id), non = b("Annuler", "ferme"), f = h => `<div class="fen" role="dialog" aria-modal="true">${h}</div>`;
+  if (["refus", "suppr", "accord"].includes(M.k) && !c) return "";
   if (M.k === "refus") return f(`<h2>Refuser ${esc(nom(c))}</h2>${field("modal.motif", "Pour quelle raison ?", chips("modal.motif", D.REFUS), { groupe: true, aide: "Visible seulement ici. Le message au candidat vient ensuite, et il ne donne pas la raison." })}<div class="rang" style="justify-content:flex-end">${non}${b("Refuser", "refuse2", { cls: "plein", off: !M.motif })}</div>`);
   if (M.k === "suppr") return f(`<h2>Supprimer le dossier de ${esc(nom(c))} ?</h2><p>Les réponses, les notes et les documents seront effacés pour de bon.</p><div class="rang" style="justify-content:flex-end">${non}${b("Supprimer", "supprime2", { cls: "danger", ic: "poubelle" })}</div>`);
   if (M.k === "accord") return f(`<h2>${esc(c.answers.prenom || "Le candidat")} est d'accord ?</h2><p>Dans l'app, cette personne n'a pas donné son accord pour garder son dossier plus de 6 mois. Demandez-lui d'abord.</p><div class="rang" style="justify-content:flex-end">${non}${b("Oui, elle est d'accord", "prolonge2", { cls: "plein" })}</div>`);
   if (M.k === "docs") return f(`<h2>${M.ids.length > 1 ? "Effacer tous les documents" : "Effacer ce document"} ?</h2><p>${M.ids.length > 1 ? "Les " + M.ids.length + " fichiers seront effacés pour de bon." : "Il sera effacé pour de bon."}</p><div class="rang" style="justify-content:flex-end">${non}${b("Effacer", "docDel2", { cls: "danger", ic: "poubelle" })}</div>`);
-  if (M.k === "quitter") return f(`<h2>Arrêter le test${S.draft?.answers.prenom ? " de " + esc(S.draft.answers.prenom) : ""} ?</h2><div style="display:grid;gap:10px">${b("Continuer le test", "ferme", { cls: "plein" })}${S.view === "cand" && S.draft?.answers.prenom && S.draft?.answers.nom ? b("Arrêter et garder ses réponses", "stopGarde") : ""}${b("Arrêter et tout effacer", "stopEfface", { cls: "danger", ic: "poubelle" })}</div>`);
-  if (M.k === "retrouve") return f(`<h2>Test en cours${S.resume?.draft.answers.prenom ? " : " + esc(nom({ answers: S.resume.draft.answers })) : ""}</h2><p>Ce test n'a pas été terminé. Dernière réponse ${rel(isoDay(new Date(S.resume?.at || Date.now())))} à ${new Date(S.resume?.at || Date.now()).toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" })}.</p><div style="display:grid;gap:10px">${b("Reprendre le test", "reprendre", { cls: "plein" })}${b("Effacer ce test", "oublier", { cls: "danger", ic: "poubelle" })}</div>`);
+  if (M.k === "quitter") return f(`<h2>Arrêter le test${S.draft?.answers.prenom ? " de " + esc(tidyName(S.draft.answers.prenom)) : ""} ?</h2><div style="display:grid;gap:10px">${b("Continuer le test", "ferme", { cls: "plein" })}${S.view === "cand" && S.draft?.answers.prenom && S.draft?.answers.nom ? b("Arrêter et garder ses réponses", "stopGarde") : ""}${b("Arrêter et tout effacer", "stopEfface", { cls: "danger", ic: "poubelle" })}</div>`);
+  if (M.k === "retrouve") return f(`<h2>Test en cours${S.resume?.draft.answers.prenom ? " : " + esc(nom({ answers: { prenom: tidyName(S.resume.draft.answers.prenom), nom: tidyName(S.resume.draft.answers.nom) } })) : ""}</h2><p>Ce test n'a pas été terminé. Dernière réponse ${rel(isoDay(new Date(S.resume?.at || Date.now())))} à ${new Date(S.resume?.at || Date.now()).toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" })}.</p><div style="display:grid;gap:10px">${b("Reprendre le test", "reprendre", { cls: "plein" })}${b("Effacer ce test", "oublier", { cls: "danger", ic: "poubelle" })}</div>`);
   if (M.k === "apres") return f(`<h2>${esc(S.fini?.nom || "Test terminé")}</h2><p>${enAttente().some(x => x.id === S.fini?.id) ? "Le dossier est gardé sur la tablette et partira dès que la connexion revient." : "Le dossier est enregistré."}</p><div style="display:grid;gap:10px">${b("Noter l'oral maintenant", "oralFini", { cls: "plein", ic: "micro" })}${b("Plus tard, retour à l'accueil", "accueilFini")}</div>`);
   return "";
 }
-export { val, daysTo, addDays, fc, render };

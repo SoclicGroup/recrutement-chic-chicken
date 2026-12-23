@@ -15,6 +15,6 @@ async function page(e) {
 }
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url); if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.endsWith("version.json")) return;
-  if (e.request.mode === "navigate") { e.respondWith(page(e)); return; }
+  if (e.request.mode === "navigate") { if (/^(index\.html)?$/.test(u.pathname.slice(new URL(self.registration.scope).pathname.length))) e.respondWith(page(e)); return; }
   e.respondWith(copie(e.request).then(m => m || fetch(e.request).then(r => { if (r.ok) e.waitUntil(garde(e.request, r.clone())); return r; })));
 });

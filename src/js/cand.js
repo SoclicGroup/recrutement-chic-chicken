@@ -1,8 +1,8 @@
 /* Parcours du candidat : étapes, contrôles, caisse, envoi */
-import { esc, age, pad, DAY, isoDay, telDigits, telOk, telFmt, avsOk, avsFmt, mailOk, mailHint, tidyName, clone, uuid, shuffled, parseNum, fmtCHF, cap } from "./util.js";
+import { esc, age, telDigits, telOk, telFmt, avsOk, avsFmt, mailOk, mailHint, tidyName, clone, uuid, shuffled, parseNum, fmtCHF, cap } from "./util.js";
 import * as D from "./data.js";
-import { S, render, toast, hook } from "./state.js";
-import { logo, ic, T, b, chips, choix, inp, area, sel, field, fc, fi, fa, fs, coche, bandeau, val, LOGO_C, LOGO_K } from "./ui.js";
+import { S, render, hook } from "./state.js";
+import { logo, ic, T, b, chips, choix, inp, area, sel, field, fc, fi, fa, fs, coche, val, LOGO_C, LOGO_K } from "./ui.js";
 import { qs, phrase } from "./score.js";
 import { saveDraft, dropDraft, enqueue, flush } from "./store.js";
 import { longueur } from "./sign.js";
@@ -25,7 +25,7 @@ const mois = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", 
 const CH = "Choisissez une réponse.", RE = "À remplir.";
 export const STEPS = [
   {
-    k: "vous", t: "Vos informations", d: 4,
+    k: "vous", t: "Vos informations",
     r() {
       const a = A(), ag = age(a.naissance), min = ag != null && ag < 18, an = new Date().getFullYear(), h = mailHint(a.email);
       return `<div class="g2">${fi(R + "prenom", "Prénom", { autocapitalize: "words" })}${fi(R + "nom", "Nom", { autocapitalize: "words" })}
@@ -34,7 +34,7 @@ export const STEPS = [
       ${field(R + "naissance", "Date de naissance", `<div class="nais">${sel("draft.nais.j", [...Array(31)].map((_, i) => String(i + 1)), { ph: "Jour", lab: "Jour de naissance" })}${sel("draft.nais.m", mois.map((m, i) => [String(i + 1), cap(m)]), { ph: "Mois", lab: "Mois de naissance" })}${sel("draft.nais.a", [...Array(66)].map((_, i) => String(an - 14 - i)), { ph: "Année", lab: "Année de naissance" })}</div>${min && !S.errs?.[R + "naissance"] ? `<div class="ferr" role="alert">${ic("alerte")}<span>Il faut avoir au moins 18 ans pour postuler.</span></div>` : ""}`, { groupe: true, aide: "18 ans au minimum", cls: min ? "bad mineur" : "" })}
       <div class="bloc"><h2>Adresse de domicile</h2>
         ${fi(R + "adresse", "Rue et numéro", { placeholder: "Rue de Carouge 12" })}
-        <div class="g2">${fi(R + "npa", "Code postal (NPA)", { inputmode: "numeric", placeholder: "1205", maxlength: 10, d: { rr: "1" } })}${fi(R + "ville", "Ville", { placeholder: "Genève" })}</div>
+        <div class="g2">${fi(R + "npa", "Code postal (NPA)", { inputmode: "numeric", placeholder: "1205", maxlength: 10 })}${fi(R + "ville", "Ville", { placeholder: "Genève" })}</div>
         ${fc(R + "pays", "Pays", ["Suisse", "France", "Autre"])}${a.pays === "Autre" ? fi(R + "paysAutre", "Quel pays ?") : ""}</div>
       ${fc(R + "sexe", "Vous êtes", ["Homme", "Femme"])}
       <div class="g2">${fs(R + "nationalite", "Nationalité", [{ g: "Les plus fréquentes", o: D.NATIONS_FREQ }, { g: "Autres pays", o: [...D.NATIONS_PLUS, ["Autre", "Autre pays"]] }])}${a.nationalite === "Autre" ? fi(R + "nationaliteAutre", "Quelle nationalité ?") : ""}</div>
@@ -57,7 +57,7 @@ export const STEPS = [
       if (avsVu() && !a.avsPlusTard && !avsOk(a.avs)) E[n("avs")] = String(a.avs || "").trim() ? "Ce numéro n'est pas juste : recopiez les 13 chiffres de la carte, il commence par 756." : "Écrivez le numéro ou cochez la case en dessous.";
     }
   }, {
-    k: "dispo", t: "Vos disponibilités", d: 2,
+    k: "dispo", t: "Vos disponibilités",
     r() {
       const d = A().dispo || {}, q = R + "dispo.";
       return `${fc(q + "taux", "Taux de travail souhaité", ["100 %", "80 %", "50–60 %", "Extra / heures", "Je suis flexible"])}
@@ -76,7 +76,7 @@ export const STEPS = [
       if (!(d.jours || []).length) E[q + "jours"] = "Choisissez au moins un jour."; if (d.vacances === "Oui, déjà prévues" && !String(d.vacancesDates || "").trim()) E[q + "vacancesDates"] = RE;
     }
   }, {
-    k: "exp", t: "Votre expérience", d: 2,
+    k: "exp", t: "Votre expérience",
     r() {
       const e = A().exp || {}, q = R + "exp.", ex = e.duree && e.duree !== "Aucune";
       return `${fc(q + "duree", "Combien d'expérience avez-vous en restauration ?", D.EXP_DUREES)}
@@ -85,7 +85,7 @@ export const STEPS = [
       <div class="g2">${fi(q + "employeur", "Dernier employeur", {}, { opt: true })}${fi(q + "poste", "Votre poste", {}, { opt: true })}</div>
       ${fa(q + "depart", "Pourquoi avez-vous quitté, ou voulez-vous quitter, ce poste ?", {}, { opt: true })}
       ${fc(q + "haccp", "Avez-vous suivi une formation d'hygiène (HACCP) ?", ["Oui, avec attestation", "Oui, sans attestation", "Non"])}
-      ${fi(q + "reference", "Une personne à appeler pour une référence", { placeholder: "Ancien chef : nom, entreprise, téléphone", d: { rr: "1" } }, { opt: true })}
+      ${fi(q + "reference", "Une personne à appeler pour une référence", { placeholder: "Ancien chef : nom, entreprise, téléphone" }, { opt: true })}
       ${String(e.reference || "").trim() ? fc(q + "refAccord", "Êtes-vous d'accord que nous l'appelions ?", ["Oui", "Non"]) : ""}`;
     },
     v(E) {
@@ -93,7 +93,7 @@ export const STEPS = [
       for (const p of ["duree", "caisse", "haccp", ...(e.duree && e.duree !== "Aucune" ? ["fastfood", "cuisine"] : []), ...(String(e.reference || "").trim() ? ["refAccord"] : [])]) if (!e[p]) E[q + p] = CH;
     }
   }, {
-    k: "langues", t: "Vos langues", d: 1, i: "Soyez honnête : il y a un petit test ensuite, à l'écrit et à l'oral.",
+    k: "langues", t: "Vos langues", i: "Soyez honnête : il y a un petit test ensuite, à l'écrit et à l'oral.",
     r() {
       const q = R + "langues.";
       return `${fc(q + "Français", "Français", D.NIVEAUX)}${fc(q + "Anglais", "Anglais", [["Non", "Je ne le parle pas"], ...D.NIVEAUX])}
@@ -102,30 +102,30 @@ export const STEPS = [
     },
     v(E) { const l = A().langues || {}; for (const k of ["Français", "Anglais", ...autres()]) if (!l[k]) E[R + "langues." + k] = CH; if (autres().includes("Autre") && !String(A().autreLangue || "").trim()) E[R + "autreLangue"] = RE; }
   }, {
-    k: "fr", t: "Français", d: 4, test: 1,
+    k: "fr", t: "Français", test: 1,
     r: () => `${qcm("fr", "fr.q")}
       ${field(R + "fr.t1", "6. Recopiez cette phrase en corrigeant les fautes", `<p class="phrase">${esc(phrase(A()).f)}</p>${area(R + "fr.t1", SANS)}`)}
       ${field(R + "fr.t2", "7. Présentez-vous et dites pourquoi vous voulez travailler chez Chic Chicken", area(R + "fr.t2", { ...SANS, autocapitalize: "sentences", rows: 7 }), { aide: "3 à 5 phrases." })}`,
     v(E) { oubli(E, "fr", "fr.q"); for (const p of ["t1", "t2"]) if (!String(A().fr?.[p] || "").trim()) E[R + "fr." + p] = RE; }
   }, {
-    k: "en", t: "English", d: 3, test: 1,
+    k: "en", t: "English", test: 1,
     r: () => `${qcm("en", "en.q")}
       ${field(R + "en.t1", "6. Write 2 or 3 sentences in English: who are you, and why do you want this job?", area(R + "en.t1", { ...SANS, autocapitalize: "sentences", rows: 5 }), { opt: A().langues?.Anglais === "Non", aide: "Écrivez ce que vous pouvez. Si vous ne parlez pas anglais, laissez vide." })}`,
     v(E) { oubli(E, "en", "en.q"); if (["Langue maternelle", "Courant", "Moyen"].includes(A().langues?.Anglais) && !String(A().en?.t1 || "").trim()) E[R + "en.t1"] = "Vous avez dit parler anglais : écrivez au moins une phrase."; }
   }, {
-    k: "autres", t: "Vos autres langues", d: 2, test: 1, si: () => autres().length > 0,
+    k: "autres", t: "Vos autres langues", test: 1, si: () => autres().length > 0,
     i: "Traduisez cette phrase dans chaque langue. Vous pouvez écrire en lettres latines.",
     r: () => `<p class="phrase">« Bonjour, bienvenue chez Chic Chicken. Qu'est-ce que je vous sers ? Sur place ou à emporter ? »</p>
       ${autres().map(l => field(R + "autres." + l, T(l === "Autre" ? cap(A().autreLangue || "Autre langue") : l), area(R + "autres." + l, { ...SANS, dir: "auto", disabled: A().autresNon?.[l] ? "" : null }) + coche(R + "autresNon." + l, "Je la parle, mais je ne l'écris pas", { cls: "nue" }))).join("")}`,
     v(E) { for (const l of autres()) if (!A().autresNon?.[l] && !String(A().autres?.[l] || "").trim()) E[R + "autres." + l] = "Écrivez la traduction ou cochez la case."; }
   }, {
-    k: "calc", t: "À la caisse", d: 3, test: 1, si: () => S.draft.poste !== "Aide-cuisine", caisse: 1, r: caisse, v() { }
+    k: "calc", t: "À la caisse", test: 1, si: () => S.draft.poste !== "Aide-cuisine", caisse: 1, r: caisse, v() { }
   }, {
-    k: "cuis", t: "En cuisine", d: 3, test: 1, si: () => S.draft.poste === "Aide-cuisine", r: () => qcm("cuis", "ktest"), v(E) { oubli(E, "cuis", "ktest"); }
+    k: "cuis", t: "En cuisine", test: 1, si: () => S.draft.poste === "Aide-cuisine", r: () => qcm("cuis", "ktest"), v(E) { oubli(E, "cuis", "ktest"); }
   }, {
-    k: "situ", t: "Que faites-vous ?", d: 2, test: 1, i: "Choisissez la réponse qui vous ressemble le plus au travail.", r: () => qcm("situ", "situ"), v(E) { oubli(E, "situ", "situ"); }
+    k: "situ", t: "Que faites-vous ?", test: 1, i: "Choisissez la réponse qui vous ressemble le plus au travail.", r: () => qcm("situ", "situ"), v(E) { oubli(E, "situ", "situ"); }
   }, {
-    k: "tenue", t: "Tenue et hygiène", d: 1, i: "Au comptoir comme en cuisine, les règles sont les mêmes pour toute l'équipe.",
+    k: "tenue", t: "Tenue et hygiène", i: "Au comptoir comme en cuisine, les règles sont les mêmes pour toute l'équipe.",
     r() {
       const a = A(), r = a.regles || {}, q = R + "regles.", on = (k, l, k2, l2, o2) => fc(q + k, l, ["Oui", "Non"]) + (r[k] === "Oui" ? `<div class="bloc">${fc(q + k2, l2, o2 || ["Oui", "Non"])}</div>` : "");
       return `${a.sexe === "Homme" ? on("barbe", "Avez-vous une barbe ?", "barbeAction", "Pour le service, elle doit être rasée, ou courte sous un cache-barbe. Êtes-vous d'accord ?", ["Oui, je la rase", "Oui, courte avec cache-barbe", "Non"]) : ""}
@@ -139,7 +139,7 @@ export const STEPS = [
       for (const k of ["piercing", "tatouage", "cheveux"]) if (r[k] === "Oui") q.push(k + "Ok"); for (const k of q) if (!r[k]) E[R + "regles." + k] = CH;
     }
   }, {
-    k: "motiv", t: "Votre motivation", d: 2,
+    k: "motiv", t: "Votre motivation",
     r() {
       const m = A().motiv || {}, q = R + "motiv.";
       return `${fc(q + "duree", "Combien de temps pensez-vous rester chez nous ?", ["Moins de 6 mois", "6 mois à 1 an", "1 à 2 ans", "Plus de 2 ans"])}
@@ -150,7 +150,7 @@ export const STEPS = [
     },
     v(E) { const m = A().motiv || {}; for (const p of ["duree", "source"]) if (!m[p]) E[R + "motiv." + p] = CH; }
   }, {
-    k: "sign", t: "Signature", d: 1,
+    k: "sign", t: "Signature",
     r() {
       const a = A(), ed = S.draft.corrige;
       return `<div class="bloc"><h2>Nous vous répondrons ici</h2>${ed ? `<div class="g2">${field(R + "telSaisi", "Téléphone", inp(R + "telSaisi", { type: "tel", inputmode: "tel" }))}${field(R + "email", "E-mail", inp(R + "email", { type: "email", inputmode: "email", autocapitalize: "none", spellcheck: "false" }), { opt: true })}</div>`

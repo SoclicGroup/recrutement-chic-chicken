@@ -73,20 +73,25 @@ let relock = () => { }; export const onRelock = f => { relock = f; };
 
 /* ---------- Modifications ----------
    Affichées tout de suite, envoyées dans l'ordre, annulées à l'écran si la base refuse. */
-const chain = {}; let mut = 0;
+const chain = {}, enRoute = {}; let mut = 0;
 const swap = (id, c) => { S.rh.list = S.rh.list.map(x => (x.id === id ? c : x)); };
+const nu = ({ id, ...doc }) => doc;
+/* Ce que l'écran montre : le dossier confirmé par la base, plus les modifications encore en route */
+const montre = (id, f) => { if (byId(id)) swap(id, norm(id, f.L.reduce(merge, f.base))); };
 export async function patch(id, p, { hist = "", ok = "" } = {}) {
   const avant = byId(id); if (!avant) return false;
   if (hist) p = { ...p, hist: { [Date.now()]: hist } };
-  const { id: _, ...doc } = avant; swap(id, norm(id, merge(doc, p))); render();
-  if (S.rh.demo) { if (ok) toast(ok); return true; }
-  mut++;
-  const run = (chain[id] || Promise.resolve()).catch(() => { }).then(() => api.patch(id, p)); chain[id] = run;
-  try { await run; S.net = true; if (ok) toast(ok); return true; }
+  if (S.rh.demo) { swap(id, norm(id, merge(nu(avant), p))); render(); if (ok) toast(ok); return true; }
+  const f = (enRoute[id] = enRoute[id] || { base: nu(avant), L: [] }); f.L.push(p); montre(id, f); render();
+  mut++; const cle = api.cle; // retenu maintenant : l'espace RH peut se verrouiller pendant l'envoi
+  const run = (chain[id] || Promise.resolve()).catch(() => { }).then(() => api.patch(id, p, cle)); chain[id] = run;
+  const fini = bon => { f.L.splice(f.L.indexOf(p), 1); if (bon) f.base = merge(f.base, p); else montre(id, f); if (!f.L.length) delete enRoute[id]; };
+  try { await run; fini(true); S.net = true; if (ok) toast(ok); return true; }
   catch (e) {
-    if (e.code === "auth") { swap(id, avant); relock(e.error); return false; }
+    fini(false);
+    if (e.code === "auth") { relock(e.error); return false; }
     if (e.code === "net") S.net = false;
-    swap(id, avant); render();
+    render();
     toast(e.error === "not_found" ? "Ce dossier n'existe plus." : e.code === "net" ? "Pas de connexion : la modification n'est pas enregistrée." : "La modification n'est pas enregistrée. Réessayez.", "bad");
     if (e.code !== "net") load({ quiet: true });
     return false;
@@ -94,7 +99,7 @@ export async function patch(id, p, { hist = "", ok = "" } = {}) {
 }
 export async function remove(id) {
   if (!S.rh.demo) {
-    try { mut++; await api.remove(id); }
+    try { mut++; await Promise.allSettled([chain[id]]); await api.remove(id); }
     catch (e) { if (e.code === "auth") relock(e.error); toast(e.code === "net" ? "Pas de connexion : le dossier n'est pas supprimé." : "Le dossier n'est pas supprimé. Réessayez.", "bad"); return false; }
   }
   S.rh.list = S.rh.list.filter(c => c.id !== id); S.rh.sel = S.rh.sel.filter(x => x !== id); mem.del("oral." + id); return true;
@@ -188,6 +193,7 @@ export function flush(force = false) {
   return flushing;
 }
 export const flushBusy = () => !!flushing;
+export function retire(id) { mem.set("file", file().filter(x => x.id !== id)); if (mFile) mFile = mFile.filter(x => x.id !== id); render(); }
 
 /* ---------- Test en cours, gardé sur la tablette pendant 24 h au maximum ---------- */
 let tSave = 0;

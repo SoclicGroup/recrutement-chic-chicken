@@ -2,8 +2,8 @@
 import { S, render, toast } from "./state.js";
 import { esc, fmtLong, telIntl, mailOk, daysTo, telFmt, cap } from "./util.js";
 import { RESTO_ADR } from "./data.js";
-import { ic, b, T, field, sel, area, bandeau } from "./ui.js";
-import { cur, patch, byId } from "./store.js";
+import { ic, b, field, sel, area, bandeau } from "./ui.js";
+import { patch, byId } from "./store.js";
 import { nom, restoDe, embFaits } from "./score.js";
 
 export const MODELES = [
@@ -124,4 +124,3 @@ export async function note(via) {
   if (via === "copie") { try { await navigator.clipboard.writeText(M.txt); toast("Message copié"); } catch (e) { const t = document.getElementById("f-modal-txt"); t?.select(); toast("Sélectionné : copiez avec le clavier"); } }
   S.modal = null; render(); await patch(id, { msg: { [Date.now()]: { t: k, via } } }, { hist: titreMsg(k) + " (" + (via === "copie" ? "copié" : via) + ")" });
 }
-export { cur, T };

@@ -1,12 +1,11 @@
 /* Fiche d'un candidat : résumé, tests, réponses, essai, embauche, documents, historique */
-import { S, render } from "./state.js";
-import { esc, age, fmtDate, fmtDateTime, fmtShort, fmtLong, fmtDur, fmtCHF, parseNum, r1, getP, daysTo, addDays, isoDay, telIntl, telFmt, rel, DAY, plur, cap, isIso } from "./util.js";
+import { S } from "./state.js";
+import { esc, age, fmtDate, fmtDateTime, fmtShort, fmtLong, fmtDur, fmtCHF, parseNum, r1, getP, daysTo, addDays, telIntl, telFmt, rel, plur, cap } from "./util.js";
 import * as D from "./data.js";
-import { ic, b, T, chips, inp, sel, area, field, fc, fi, fs, fa, coche, bandeau, kv, sec, note5, signature, val } from "./ui.js";
-import { scoreOf, alertes, forces, aFaire, dups, nom, statut, isCuis, qs, juste, calcJuste, nbJustes, CHEMIN, phrase, evalPhrase, langs, langName, embList, embFaits, finEssai, restoDe, envoye, aEclaircir, creneau } from "./score.js";
+import { ic, b, T, chips, inp, sel, area, field, fc, fi, fs, fa, coche, bandeau, kv, sec, note5, signature } from "./ui.js";
+import { scoreOf, alertes, forces, aFaire, dups, nom, isCuis, qs, juste, calcJuste, nbJustes, CHEMIN, phrase, evalPhrase, langs, langName, embList, embFaits, finEssai, restoDe, envoye, aEclaircir, creneau } from "./score.js";
 import { cur, docUrl, docFailed, expireAt } from "./store.js";
 import { barre, noteBloc, etStatut } from "./rh.js";
-import { titreMsg } from "./messages.js";
 
 const pays = a => (a.pays === "Autre" ? a.paysAutre || "Autre" : a.pays || "");
 export const adresse = a => [a.adresse, [a.npa, a.ville].filter(Boolean).join(" "), pays(a)].filter(Boolean).join(", ") || a.commune || "";
@@ -118,7 +117,7 @@ function essai(c) {
   const res = e?.resultat || "prevu", cr = D.BILAN.slice(); cr.splice(2, 0, D.BILAN_POSTE[c.poste] || D.BILAN_POSTE.defaut);
   const conflit = x.date ? S.rh.list.filter(y => y.id !== c.id && y.essai?.date === x.date && y.essai.resto === x.resto && (y.essai.resultat || "prevu") === "prevu") : [];
   return `<div class="cols"><div class="pile">
-    ${sec(e ? "Jour d'essai" : "Planifier le jour d'essai", `<div class="g2" style="gap:16px">${fi(f + "date", "Date", { type: "date", d: { rr: "1" } })}${fs(f + "resto", "Restaurant", D.RESTOS)}${fs(f + "debut", "De", H.includes(x.debut) ? H : [x.debut, ...H], { ph: null })}${fs(f + "fin", "À", H.includes(x.fin) ? H : [x.fin, ...H], { ph: null })}</div>
+    ${sec(e ? "Jour d'essai" : "Planifier le jour d'essai", `<div class="g2" style="gap:16px">${fi(f + "date", "Date", { type: "date" })}${fs(f + "resto", "Restaurant", D.RESTOS)}${fs(f + "debut", "De", H.includes(x.debut) ? H : [x.debut, ...H], { ph: null })}${fs(f + "fin", "À", H.includes(x.fin) ? H : [x.fin, ...H], { ph: null })}</div>
       ${fi(f + "responsable", "Demander sur place")}${fi(f + "note", "Remarque pour le candidat", { placeholder: "Entrée par l'arrière, demander Sarah…" }, { opt: true })}
       ${x.date && dayPasse(x.date) && !e ? bandeau("a", "Cette date est déjà passée.", "alerte") : ""}${conflit.length ? bandeau("g", "Le même jour à " + esc(x.resto) + " : " + conflit.map(y => esc(nom(y)) + " (" + esc(y.essai.debut || "") + ")").join(", ") + ".", "users") : ""}
       <div class="rang">${b(e ? "Enregistrer les changements" : "Planifier l'essai", "essaiSave", { cls: modif ? "plein" : "", off: !modif })}${e ? b("Annuler l'essai", "essaiDel", { cls: "danger", d: { id: c.id } }) : ""}</div>
@@ -158,7 +157,7 @@ function embauche(c) {
 /* ---------- Documents ---------- */
 function documents(c) {
   return sec("Documents", `<div class="rang" style="align-items:end"><div style="min-width:240px;flex:0 1 320px">${field("form.docType", "Type de document", sel("form.docType", D.DOC_TYPES, { ph: null }))}</div>
-    <label class="b plein" style="${S.busy.doc ? "opacity:.5;pointer-events:none" : ""}">${ic("photo")}${S.busy.doc ? "Envoi en cours…" : "Prendre une photo ou choisir un fichier"}<input class="sr" type="file" accept="image/*,application/pdf" multiple data-fichier="1"${S.busy.doc ? " disabled" : ""}></label></div>
+    ${S.busy.doc ? `<span class="b plein" style="opacity:.5">${ic("photo")}Envoi en cours…</span>` : `${matchMedia("(pointer:coarse)").matches ? `<label class="b plein">${ic("photo")}Prendre une photo<input class="sr" type="file" accept="image/*" capture="environment" data-fichier="1"></label>` : ""}<label class="b">${ic("doc")}Choisir un fichier<input class="sr" type="file" accept="image/*,application/pdf" multiple data-fichier="1"></label>`}</div>
     <p class="petit gris">Photo ou PDF de 5 Mo au maximum.</p>
     ${c.docs.length ? `<div class="docs">${c.docs.map(d => { const img = d.ct.startsWith("image/"), u = img ? docUrl(d.id) : ""; return `<div class="docu"><button type="button" class="vue" data-a="docVoir" data-id="${esc(d.id)}" aria-label="Ouvrir ${esc(d.label)}">${img ? (u ? `<img src="${u}" alt="">` : docFailed(d.id) ? "Réessayer" : "Chargement…") : `<span style="display:grid;justify-items:center;gap:8px">${ic("doc", 40)}PDF</span>`}</button><div class="bas"><span><b>${T(d.label)}</b><span class="gris">${fmtDate(d.date)}</span></span>${b("", "docDel", { cls: "carre nu xs", ic: "poubelle", lab: "Effacer " + d.label, d: { id: d.id } })}</div></div>`; }).join("")}</div>
       ${["refuse"].includes(c.statut) ? `<div>${b("Effacer tous les documents", "docDelTous", { cls: "danger xs", ic: "poubelle" })}</div>` : ""}` : `<div class="vide" style="border-bottom:0"><p>Pas encore de document. Prenez en photo le CV, le permis ou un certificat de travail.</p></div>`}`);
@@ -186,4 +185,3 @@ export function vueOral() {
     ${S.errs?.oral ? bandeau("r", S.errs.oral, "alerte") : ""}</main>
   <footer class="pied"><div class="in" style="max-width:804px"><span class="petit gris">Gardé sur cette tablette tant que ce n'est pas enregistré.</span>${b(S.busy.oral ? "Enregistrement…" : "Enregistrer", "oralSave", { cls: "rouge", off: !!S.busy.oral })}</div></footer>`;
 }
-export { isIso, val, titreMsg, statut, DAY, isoDay, render };

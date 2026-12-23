@@ -27,8 +27,8 @@ export function choix(p, opts, ordre) {
   const cur = val(p), o = ordre || opts.map((_, i) => i), court = Math.max(...opts.map(x => x.length)) <= 26;
   return `<div class="lchoix ${court ? "court" : ""}" role="radiogroup" aria-labelledby="${pid(p)}-l">${o.map(i => `<label class="choix"><input type="radio" name="${esc(p)}" data-m="${esc(p)}" value="${i}"${String(cur ?? "") === String(i) ? " checked" : ""}><span>${T(opts[i])}</span></label>`).join("")}</div>`;
 }
-export const inp = (p, { type = "text", d = {}, ...a } = {}) => `<input class="t" id="${pid(p)}" type="${type}" data-m="${esc(p)}" value="${escVal(val(p) ?? "")}"${at({ autocomplete: "off", ...a })}${at(Object.fromEntries(Object.entries(d).map(([k, v]) => ["data-" + k, v])))}>`;
-export const area = (p, { d = {}, ...a } = {}) => `<textarea class="t" id="${pid(p)}" data-m="${esc(p)}"${at({ autocomplete: "off", ...a })}${at(Object.fromEntries(Object.entries(d).map(([k, v]) => ["data-" + k, v])))}>${escVal(val(p) ?? "")}</textarea>`;
+export const inp = (p, { type = "text", d = {}, ...a } = {}) => `<input class="t" id="${pid(p)}" type="${type}" data-m="${esc(p)}" value="${escVal(val(p) ?? "")}"${at({ autocomplete: "off", maxlength: 200, ...a })}${at(Object.fromEntries(Object.entries(d).map(([k, v]) => ["data-" + k, v])))}>`;
+export const area = (p, { d = {}, ...a } = {}) => `<textarea class="t" id="${pid(p)}" data-m="${esc(p)}"${at({ autocomplete: "off", maxlength: 3000, ...a })}${at(Object.fromEntries(Object.entries(d).map(([k, v]) => ["data-" + k, v])))}>${escVal(val(p) ?? "")}</textarea>`;
 export function sel(p, opts, { ph = "Choisir…", sauve = "", lab = "" } = {}) {
   const cur = val(p) ?? "", op = o => { const [v, l] = paires(o); return `<option value="${esc(v)}"${String(cur) === String(v) ? " selected" : ""}>${T(l)}</option>`; };
   const gr = opts[0] && opts[0].g ? opts.map(g => `<optgroup label="${T(g.g)}">${g.o.map(op).join("")}</optgroup>`).join("") : opts.map(op).join("");

@@ -47,7 +47,7 @@ async function jpeg(blob) {
 
 /* ---------- Dossier complet ---------- */
 export async function dossierPdf(c) {
-  const X = await feuille("Dossier " + nom(c)), { M, L, H, N, G, R, C, F, B } = X, a = c.answers, s = scoreOf(c), al = alertes(c), fo = forces(c), d = a.dispo, e = a.exp, r = a.regles, o = c.oral, es = c.essai, m = a.motiv, manque = [];
+  const X = await feuille("Dossier " + nom(c)), { M, L, N, G, R, C, F, B } = X, a = c.answers, s = scoreOf(c), al = alertes(c), fo = forces(c), d = a.dispo, e = a.exp, r = a.regles, o = c.oral, es = c.essai, m = a.motiv, manque = [];
   X.neuve(); const wl = X.logo(M, X.y, 58); X.t("Dossier de candidature", M + wl + 14, X.y - 16, 11, B); X.t("Imprimé le " + fmtDate(Date.now()) + (S.rh.demo ? " (exemple inventé)" : ""), M + wl + 14, X.y - 31, 9, F, G);
   const n = String(s.pct), wn = B.widthOfTextAtSize(n, 46), ws = F.widthOfTextAtSize("/100", 14); X.t(n, L - M - ws - wn - 3, X.y - 38, 46, B); X.t("/100", L - M - ws, X.y - 38, 14, F, G); if (!s.fini) { const t = "note provisoire"; X.t(t, L - M - F.widthOfTextAtSize(t, 9), X.y - 52, 9, F, G); } X.y -= 82;
   X.para(nom(c), { f: B, size: 25, il: 1.2 }); X.y -= 3; X.para([c.poste, restoDe(c) || c.resto, "entretien du " + fmtDate(c.createdAt) + (c.responsable ? " avec " + c.responsable : "")].filter(Boolean).join(", "), { size: 11, color: G });

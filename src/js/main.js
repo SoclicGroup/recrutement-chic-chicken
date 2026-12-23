@@ -1,14 +1,14 @@
 /* Démarrage, affichage et actions */
 import morphdom from "morphdom";
-import { $, esc, typo, setP, getP, isObj, clone, age, pad, dayOf, avsFmt, parseNum, fmtDate, isoDay, addDays, download, fileSlug, startOfWeek, mem, DAY } from "./util.js";
+import { $, esc, typo, setP, getP, isObj, clone, age, pad, dayOf, avsFmt, fmtDate, isoDay, download, fileSlug, startOfWeek, mem, DAY, tidyName } from "./util.js";
 import * as D from "./data.js";
 import { S, saveSet, hook, render, toast, candView, rhView } from "./state.js";
 import { api } from "./api.js";
-import { load, patch, remove, byId, cur, onRelock, forgetDocs, docBlob, docRetry, docFailed, addDocs, delDocs, enAttente, flush, file, saveDraft, dropDraft, findDraft, oralDraft, saveOralDraft, menage, expireAt } from "./store.js";
+import { load, patch, remove, byId, cur, onRelock, forgetDocs, docBlob, docRetry, docFailed, addDocs, delDocs, enAttente, flush, file, retire, saveDraft, dropDraft, findDraft, oralDraft, saveOralDraft, menage, expireAt } from "./store.js";
 import { logo, ic, b } from "./ui.js";
 import { scoreOf, alertes, nom, statut, langs, langName, restoDe } from "./score.js";
 import { nouveauTest, vueCand, vueIntro, vuePrepa, vueFini, vPrepa, suivant, retour, touche, calcOk, finir, etape, reprendTemps } from "./cand.js";
-import { demandeCode, fermeCode, toucheCode, vueCode, vueVerrou, codeReprise, reprise, pleinEcran, quittePlein, eveille, dort, garde, onRetour, onVerrouRH, actif } from "./kiosk.js";
+import { demandeCode, fermeCode, toucheCode, vueCode, vueVerrou, codeReprise, reprise, pleinEcran, quittePlein, eveille, dort, garde, onRetour, onVerrouRH, actif, ios, installee } from "./kiosk.js";
 import { branche } from "./sign.js";
 import { vueAfaire, vueListe, vuePlanning, vueVivier, vueStats, vueCompare, vueReglages, fenetreRH, filtre } from "./rh.js";
 import { vueFiche, vueOral, formEssai, adresse, nation } from "./fiche.js";
@@ -23,7 +23,7 @@ function vueAccueil() {
   const etat = !S.net ? `<p class="regle petit" style="font-size:17px">${ic("horsligne", 22)}<span>Pas de connexion. Un test peut commencer, il sera envoyé plus tard.</span></p>` : bad ? `<p class="regle petit" style="font-size:17px">${ic("alerte", 22)}<span>Un dossier n'a pas pu être enregistré : ouvrez l'espace RH.</span></p>` : f.length ? `<p class="regle petit" style="font-size:17px">${ic("horloge", 22)}<span>${f.length > 1 ? f.length + " tests sont en cours d'envoi." : "Un test est en cours d'envoi."}</span></p>` : "";
   return `<main class="accueil" id="accueil">${logo(0, "#000", "geant")}<h1>Recrute&shy;ment</h1><div class="actes">${b("Nouvel entretien", "nouveau", { cls: "rouge xl", fin: "d" })}${b("Espace RH", "rh", { cls: "plein xl", fin: "cadenas" })}</div><div class="bas">${etat}${S.installe && !etat ? b("Installer l'app sur cet appareil", "installe", { cls: "nu", ic: "dl" }) : ""}</div></main>`;
 }
-const vueRetrouve = () => `<div class="plein-ecran noir">${logo(110, "#fff")}<h1>Un test est en cours</h1><p>${S.resume?.draft.answers.prenom ? esc(S.resume.draft.answers.prenom) + ", appelez" : "Appelez"} le responsable : vos réponses sont gardées.</p>${b("Je suis le responsable", "retrouve", { cls: "blanc", ic: "cadenas" })}</div>`;
+const vueRetrouve = () => `<div class="plein-ecran noir">${logo(110, "#fff")}<h1>Un test est en cours</h1><p>${S.resume?.draft.answers.prenom ? esc(tidyName(S.resume.draft.answers.prenom)) + ", appelez" : "Appelez"} le responsable : vos réponses sont gardées.</p>${b("Je suis le responsable", "retrouve", { cls: "blanc", ic: "cadenas" })}</div>`;
 
 /* ---------- Affichage ---------- */
 const VUES = { home: vueAccueil, retrouve: vueRetrouve, prepa: vuePrepa, intro: vueIntro, cand: vueCand, fini: vueFini, afaire: vueAfaire, liste: vueListe, planning: vuePlanning, vivier: vueVivier, stats: vueStats, compare: vueCompare, reglages: vueReglages, detail: vueFiche, oral: vueOral };
@@ -32,8 +32,8 @@ function affiche() {
   const verrou = S.kiosk.locked && candView(), rhV = S.rh.on && S.rh.locked; let h;
   try {
     h = rhV ? "" : verrou ? (S.pin ? "" : vueVerrou()) : (VUES[S.view] || vueAccueil)();
-    const fen = S.modal && !verrou && !rhV ? `<div class="voile">${S.modal.k === "msg" ? fenetreMsg() : S.modal.k === "vue" ? "" : fenetreRH()}</div>` : "", vis = S.modal?.k === "vue" && !rhV ? visionneuse() : "";
-    h = `<div class="vue"${(S.modal || S.pin) && !verrou ? " inert" : ""}>${h}</div>${vis || fen}${vueCode()}`; casse = 0;
+    let fen = ""; if (S.modal && !verrou && !rhV) { fen = S.modal.k === "vue" ? visionneuse() : S.modal.k === "msg" ? fenetreMsg() : fenetreRH(); if (!fen) S.modal = null; else if (S.modal.k !== "vue") fen = `<div class="voile">${fen}</div>`; }
+    h = `<div class="vue"${(S.modal || S.pin) && !verrou ? " inert" : ""}>${h}</div>${fen}${vueCode()}`; casse = 0;
   } catch (e) {
     console.error(e); saveDraft(true); saveOralDraft(); if (casse++ > 2) return;
     h = `<div class="vue"><main class="page"><div class="vide"><h2>Cet écran ne s'affiche pas</h2><p>Rien n'est perdu : les réponses sont gardées sur la tablette.</p><div class="rang" style="justify-content:center">${S.rh.on ? b("Retour aux candidats", "va", { cls: "plein", d: { v: "liste" } }) : ""}${b("Recharger", "recharge", { ic: "maj" })}</div></div></main></div>`;
@@ -62,7 +62,7 @@ function visionneuse() { const u = S.modal.url; return `<div class="vis" role="d
 async function docVoir(id) {
   const c = cur(), d = c?.docs.find(x => x.id === id); if (!d) return; if (docFailed(id)) { docRetry(id); return; }
   if (d.ct.startsWith("image/")) { S.modal = { k: "vue", nom: d.label, url: "" }; render(); const m = S.modal; try { m.url = URL.createObjectURL(await docBlob(id)); } catch (e) { if (S.modal === m) S.modal = null; toast("Le document ne se charge pas. Réessayez.", "bad"); } render(); return; }
-  try { toast("Ouverture du PDF…"); const w = navigator.pdfViewerEnabled ? window.open("", "_blank") : null, bl = await docBlob(id); if (w) { try { w.opener = null; } catch (e) { } w.location = URL.createObjectURL(bl); } else download(fileSlug(nom(c) + "-" + d.label) + ".pdf", bl); } catch (e) { toast("Le document ne se charge pas. Réessayez.", "bad"); }
+  try { toast("Ouverture du PDF…"); const w = navigator.pdfViewerEnabled && !(ios && installee()) ? window.open("", "_blank") : null, bl = await docBlob(id); if (w) { try { w.opener = null; } catch (e) { } w.location = URL.createObjectURL(bl); } else download(fileSlug(nom(c) + "-" + d.label) + ".pdf", bl); } catch (e) { toast("Le document ne se charge pas. Réessayez.", "bad"); }
 }
 
 /* ---------- Espace RH : ouvrir, verrouiller, quitter ---------- */
@@ -73,7 +73,7 @@ function quitteRH() {
 }
 function verrouRH(erreur) {
   if (!S.rh.on || S.rh.locked) return; saveOralDraft(); api.forget(); try { document.activeElement?.blur(); } catch (e) { } S.rh.locked = true;
-  demandeCode({ titre: "Espace RH verrouillé", sous: erreur === "bad_pin" ? "Le code a changé. Entrez le nouveau." : "Votre travail est gardé.", noir: true, fixe: true, garde: true, haut: logo(84, "#fff") + b("Quitter l'espace RH", "quitteVerrou", { cls: "nu xs" }), ok: () => { S.rh.locked = false; actif(); render(); load({ quiet: true }); } });
+  demandeCode({ titre: "Espace RH verrouillé", sous: erreur === "bad_pin" ? "Le code a changé. Entrez le nouveau." : "Votre travail est gardé.", noir: true, fixe: true, garde: true, haut: logo(84, "#fff"), bas: b("Quitter l'espace RH", "quitteVerrou", { cls: "xs" }), ok: () => { S.rh.locked = false; actif(); render(); load({ quiet: true }); } });
 }
 onVerrouRH(() => verrouRH()); onRelock(e => verrouRH(e));
 async function changeStatut(id, v) {
@@ -110,7 +110,7 @@ const ACT = {
   rh() { if (S.rh.on) { va(S.rh.last); return; } demandeCode({ titre: "Espace RH", garde: true, ok: () => entreRH() }); },
   va(d) { if (["afaire", "liste", "planning", "vivier"].includes(d.v)) S.rh.last = d.v; if (d.v === "reglages") S.form.regl = null; va(d.v); if (Date.now() - S.rh.at > 90e3) load({ quiet: true }); },
   ferme_rh: quitteRH, quitteVerrou: quitteRH, actualise() { load(); }, envoie() { flush(true).then(() => load({ quiet: true })); render(); },
-  copieRefus(d) { const x = file().find(y => y.id === d.id); if (x) download("dossier-" + fileSlug((x.doc.answers?.prenom || "") + "-" + (x.doc.answers?.nom || "")) + ".json", JSON.stringify(x, null, 1), "application/json"); },
+  copieRefus(d) { const x = file().find(y => y.id === d.id); if (x) download("dossier-" + fileSlug((x.doc.answers?.prenom || "") + "-" + (x.doc.answers?.nom || "")) + ".json", JSON.stringify(x, null, 1), "application/json"); S.busy["copie" + d.id] = true; render(); }, retireRefus: d => retire(d.id),
   ouvre: d => ouvreFiche(d.id, d.tab), tache(d) { if (d.k === "oral") ouvreOral(d.id); else if (d.k === "msg") ouvreMsg(d.id, d.t); else ouvreFiche(d.id, d.tab); },
   tab(d) { const o = $(".onf"), haut = o ? parseFloat(getComputedStyle(o).top) || 0 : 0, colle = o && o.getBoundingClientRect().top <= haut + 2; S.rh.tab = d.tab; render(); if (colle) { const av = $(".onf").previousElementSibling; window.scrollTo(0, window.scrollY + av.getBoundingClientRect().bottom + 26 - haut); } },
   fStatut(d) { S.rh.f.statut = d.v; render(); }, fZero() { Object.assign(S.rh.f, { q: "", statut: "", resto: "", poste: "" }); render(); }, comp() { S.rh.comp = !S.rh.comp; S.rh.sel = []; render(); },
@@ -137,7 +137,7 @@ const ACT = {
   tplZero() { const g = S.form.regl; delete S.set.tpl[g.tplK]; saveSet(); g.tpl = MODELES.find(m => m[0] === g.tplK)[2]; render(); toast("Texte d'origine repris"); },
   demo() { S.rh.demo = true; S.rh.list = exemples(); S.rh.status = "ready"; S.rh.at = Date.now(); S.rh.sel = []; S.rh.last = "afaire"; va("afaire"); },
   demoFin() { forgetDocs(); S.rh.demo = false; S.rh.list = []; S.rh.status = "idle"; S.rh.at = 0; S.rh.sel = []; S.rh.comp = false; S.rh.id = null; S.oral = null; S.rh.last = "afaire"; va("afaire"); load(); },
-  async installe() { const e = S.installe; if (!e) return; S.installe = null; e.prompt(); render(); }, recharge() { saveDraft(true); saveOralDraft(); S.fermeSansDemander = true; location.reload(); }
+  async installe() { const e = S.installe; if (!e) return; S.installe = null; e.prompt(); render(); }, recharge() { saveDraft(true); saveOralDraft(); S.recharge = true; location.reload(); }
 };
 function termine() { va("fini"); }
 function libere() { S.kiosk = { locked: false, reason: "", at: 0 }; S.fini = null; S.pin = null; S.modal = null; S.draft = null; quittePlein(); dort(); va("home"); }
@@ -197,6 +197,10 @@ document.addEventListener("change", ev => {
   if (!el.dataset?.m) return; range(el); if (!el.dataset.m.startsWith("c.")) render();
 });
 async function envoiDocs(el) { const c = cur(), f = [...(el.files || [])]; el.value = ""; if (!c || !f.length) return; S.busy.doc = true; render(); const err = await addDocs(c, f, S.form.docType || D.DOC_TYPES[0]); S.busy.doc = false; render(); toast(err || (f.length > 1 ? "Documents ajoutés" : "Document ajouté"), err ? "bad" : ""); }
+/* En plein écran, certains Android posent le clavier par-dessus la page : on remonte le champ dans la moitié haute */
+const tactile = matchMedia("(pointer:coarse)"), saisie = e => e?.matches?.('textarea,input:not([type=radio],[type=checkbox],[type=file],[type=date])'); let tSaisie = 0;
+document.addEventListener("focusin", ev => { const e = ev.target; if (!tactile.matches || !saisie(e)) return; clearTimeout(tSaisie); document.documentElement.classList.add("saisie"); tSaisie = setTimeout(() => { if (document.activeElement !== e) return; const r = e.getBoundingClientRect(), h = Math.min(window.innerHeight * 0.5, window.visualViewport?.height || 1e4); if (r.bottom > h || r.top < 100) (e.closest(".fen") || window).scrollBy({ top: r.top - 150, behavior: "smooth" }); }, 320); });
+document.addEventListener("focusout", () => { clearTimeout(tSaisie); tSaisie = setTimeout(() => { if (!saisie(document.activeElement)) document.documentElement.classList.remove("saisie"); }, 200); });
 /* Texte arrivé d'un seul coup (dictée, traduction, texte tout prêt du clavier) : simplement signalé à la RH */
 const lon = new WeakMap(); document.addEventListener("focusin", e => { if (e.target.dataset?.test) lon.set(e.target, e.target.value); });
 function dictee(el, p) {
@@ -217,7 +221,7 @@ onRetour(() => {
 
 /* ---------- Réseau, envois en attente, mise à jour ---------- */
 window.addEventListener("online", () => { S.net = true; flush(true); if (S.rh.on && !S.rh.locked) load({ quiet: true }); render(); }); window.addEventListener("offline", () => { S.net = false; render(); });
-setInterval(() => { if (enAttente().length && navigator.onLine !== false) flush(); if (S.rh.on && !S.rh.locked && !S.rh.demo && !document.hidden && Date.now() - S.rh.at > 5 * 60e3) load({ quiet: true }); }, 15e3);
+setInterval(() => { const n = enAttente().length; if (n && navigator.onLine !== false) flush().then(() => { if (enAttente().length < n && S.rh.on && !S.rh.locked) load({ quiet: true }); }); if (S.rh.on && !S.rh.locked && !S.rh.demo && !document.hidden && Date.now() - S.rh.at > 5 * 60e3) load({ quiet: true }); }, 15e3);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (S.rh.on && !S.rh.locked && !S.rh.demo && Date.now() - S.rh.at > 60e3) load({ quiet: true }); versionNeuve(); } });
 let vuV = 0;
 async function versionNeuve() {
@@ -234,4 +238,3 @@ menage(); S.resume = findDraft(); if (S.resume) S.view = "retrouve";
 render(); flush(true); setTimeout(versionNeuve, 4000);
 if ("serviceWorker" in navigator && VERSION !== "dev") window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => { }));
 try { navigator.storage?.persist?.(); } catch (e) { }
-export { addDays, parseNum, age };

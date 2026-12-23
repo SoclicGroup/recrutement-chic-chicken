@@ -63,7 +63,7 @@ export function rel(iso) {
 /* ---------- Nombres et textes ---------- */
 export const fmtCHF = n => Number(n).toFixed(2);
 export const r1 = n => String(Math.round(n * 10) / 10).replace(".", ",");
-export const parseNum = s => { if (s == null || String(s).trim() === "") return null; const n = parseFloat(String(s).replace(/[^\d,.\-]/g, "").replace(",", ".")); return isNaN(n) ? null : n; };
+export const parseNum = s => { if (s == null || String(s).trim() === "") return null; const n = parseFloat(String(s).replace(/[^\d,.-]/g, "").replace(",", ".")); return isNaN(n) ? null : n; };
 export const plur = (n, un, des) => n + " " + (n > 1 ? des || un + "s" : un);
 export const plain = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/ł/g, "l");
 export const cap = s => { s = String(s || ""); return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -75,7 +75,6 @@ export function tidyName(s) {
 }
 
 /* ---------- Téléphone ---------- */
-export const PAYS_TEL = [["+41", "Suisse +41"], ["+33", "France +33"], ["", "Autre pays"]];
 export function telDigits(ind, v) {
   let t = String(v || "").trim(); const plus = /^(\+|00)/.test(t); let d = t.replace(/\D/g, "");
   if (plus) { if (/^00/.test(t)) d = d.slice(2); return d; }

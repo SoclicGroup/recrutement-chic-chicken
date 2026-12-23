@@ -3,7 +3,7 @@ import { a } from "./outils.mjs";
 export const R = "draft.answers.";
 export const coche = (p, m, v) => p.click(`label:has(> input[name="${m}"][value="${v}"])`);
 export const ecrit = (p, m, v) => p.fill(`[data-m="${m}"]`, v);
-export async function signe(p) { const b = await (await p.$("#sig")).boundingBox(); await p.mouse.move(b.x + 40, b.y + b.height / 2); await p.mouse.down(); for (let i = 1; i < 30; i++) await p.mouse.move(b.x + 40 + i * 7, b.y + b.height / 2 + Math.sin(i / 2) * 26); await p.mouse.up(); }
+export async function signe(p) { await p.$eval("#sig", e => e.scrollIntoView({ block: "center", behavior: "instant" })); const b = await (await p.$("#sig")).boundingBox(); await p.mouse.move(b.x + 40, b.y + b.height / 2); await p.mouse.down(); for (let i = 1; i < 30; i++) await p.mouse.move(b.x + 40 + i * 7, b.y + b.height / 2 + Math.sin(i / 2) * 26); await p.mouse.up(); }
 export async function tape(p, v) { for (const c of String(v)) await p.click(`.touches [data-n="${c}"]`); await a(p, "calcOk"); }
 const suite = p => a(p, "suivant");
 export async function prepare(p, { resto = "Cornavin", poste = "Équipier polyvalent", resp = "Sarah" } = {}) { await coche(p, "draft.resto", resto); await coche(p, "draft.poste", poste); await p.fill('input.t[data-m="draft.responsable"]', resp); await a(p, "donner"); await p.waitForSelector("#intro"); }

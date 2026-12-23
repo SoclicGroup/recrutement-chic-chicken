@@ -1,5 +1,5 @@
 /* Note sur 100, alertes, doublons et « à faire » */
-import { getP, parseNum, plain, age, DAY, daysTo, addDays, addMonths, rel, fmtShort, isIso, plur } from "./util.js";
+import { getP, parseNum, plain, age, DAY, daysTo, addDays, addMonths, rel, fmtShort, isIso } from "./util.js";
 import { FR, EN, CALC, SITU, CUISINE, PHRASES, PHRASE_V1, EXP_PTS, ORAL, ARRIVEE, STATUTS, EMB, UE_AELE, SUIVI, RESTO_NC } from "./data.js";
 import { S } from "./state.js";
 import { expireAt } from "./store.js";
@@ -176,4 +176,3 @@ export function aFaire(c) {
   return T;
 }
 export const nbJour = () => S.rh.list.reduce((n, c) => n + (aFaire(c).some(t => t.g === "jour") ? 1 : 0), 0);
-export { plur };

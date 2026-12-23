@@ -23,14 +23,15 @@ async function rpc(fn, args, opt) {
   if (!j || typeof j !== "object" || !("ok" in j)) throw { code: "net", message: "réponse illisible" };
   return j;
 }
-async function secure(fn, args, opt) {
-  if (!pin) throw { code: "auth", error: "bad_pin" };
-  const r = await rpc(fn, { p_pin: pin, ...args }, opt);
+async function secure(fn, args, opt, cle = pin) {
+  if (!cle) throw { code: "auth", error: "bad_pin" };
+  const r = await rpc(fn, { p_pin: cle, ...args }, opt);
   if (!r.ok) throw { code: r.error === "bad_pin" || r.error === "locked" ? "auth" : "refus", error: r.error };
   return r;
 }
 export const api = {
   get open() { return !!pin; },
+  get cle() { return pin; },
   forget() { pin = null; },
   /* Vérifie un code. keep = le garder en mémoire pour l'espace RH. */
   async check(code, keep) {
@@ -38,7 +39,7 @@ export const api = {
     catch (e) { return { ok: false, error: "net" }; }
   },
   async list() { const r = await secure("recrut_list", {}, { timeout: 30000 }); return Array.isArray(r.rows) ? r.rows : []; },
-  patch: (id, p) => secure("recrut_patch", { p_id: id, p_patch: p }),
+  patch: (id, p, cle) => secure("recrut_patch", { p_id: id, p_patch: p }, undefined, cle),
   remove: id => secure("recrut_delete", { p_id: id }),
   async setPin(n) { const r = await secure("recrut_set_pin", { p_new: n }); pin = n; return r; },
   docAdd: (cand, label, name, ct, data) => secure("recrut_doc_add", { p_cand: cand, p_label: label, p_name: name, p_ct: ct, p_data: data }, { timeout: 90000 }),
