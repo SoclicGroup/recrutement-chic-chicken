@@ -1,0 +1,5 @@
+import { navigateur, serveur, contexte, page, zero, code, a, CAPT } from "./outils.mjs"; const s = await serveur(), n = await navigateur(); await zero(); const { ctx } = await contexte(n, {}), { p, erreurs } = await page(ctx, s.url);
+await a(p, "rh"); await code(p); await p.waitForSelector("#afaire"); await a(p, "demo"); await a(p, "va", '[data-v="liste"]');
+for (const [nom, f, act] of [["Karim Benali", "karim", "pdf"], ["Yonas Tesfay", "yonas", "pdf"], ["Marta Costa", "marta", "ficheEng"]]) { await p.click("text=" + nom); if (act === "ficheEng") { await a(p, "tab", '[data-tab="embauche"]'); await p.click('label:has(> input[value="Marié·e"])'); await p.fill('[data-m="c.embauche.salaire"]', "25.40"); await p.press('[data-m="c.embauche.salaire"]', "Tab"); }
+  const [d] = await Promise.all([p.waitForEvent("download"), a(p, act)]); await d.saveAs(`${CAPT}/${f}.pdf`); console.log(d.suggestedFilename()); await a(p, "va", '[data-v="liste"]'); }
+console.log(erreurs); await n.close(); s.ferme(); process.exit(0);

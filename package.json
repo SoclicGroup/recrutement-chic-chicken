@@ -1,0 +1,18 @@
+{
+  "name": "recrutement-chic-chicken",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "test": "node tests/unites.mjs && node tests/parcours.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "5.3.1",
+    "@fontsource/bagel-fat-one": "5.3.1",
+    "esbuild": "0.28.2",
+    "morphdom": "2.7.8",
+    "pdf-lib": "1.17.1",
+    "pg": "8.23.1",
+    "playwright-core": "1.66.1"
+  }
+}

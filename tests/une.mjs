@@ -1,0 +1,2 @@
+import { navigateur, serveur, contexte, page, CAPT } from "./outils.mjs"; const s = await serveur(), n = await navigateur();
+for (const [k, w, h] of [["pay", 1280, 800], ["por", 800, 1280], ["tel", 390, 844], ["petit", 1024, 600], ["bas", 844, 390]]) { const { ctx } = await contexte(n, { w, h }); const { p } = await page(ctx, s.url); await p.screenshot({ path: `${CAPT}/acc-${k}.png` }); await ctx.close(); } await n.close(); s.ferme();
